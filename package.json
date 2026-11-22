@@ -1,1 +1,8 @@
-{"name":"starbound-puzzle-gamerkie","version":"1.0.0","private":true,"scripts":{"test":"node tests/level-core.test.js"}}
+{
+  "name": "starbound-2-5d-gamerkie",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node tests/level-core.test.js && node tests/ui-contract.test.js"
+  }
+}
