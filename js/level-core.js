@@ -1,25 +1,22 @@
-/* Deterministic procedural puzzle generator. No network or external libraries. */
+/* Starbound 2.5D campaign: deterministic hand-authored theme/enemy identity per stage. */
 (function(root){
-"use strict";
-const TYPES=["ORB","SHARDS","SWITCH","SWING","DODGE","TWIN"];
+'use strict';
+const THEMES=[
+['Ashen Outpost','volcanic','#321b24','#ff7548','#ffbd70'],['Murkwood','forest','#102c25','#63d69a','#b4f0a5'],['Frostbite Pass','ice','#142b45','#6bdcff','#d6f5ff'],['Sunken Metro','ruins','#202b36','#49d6ce','#a4fff2'],['Bloodmoon Marsh','swamp','#30202d','#c85d84','#ff9bb1'],['Rust Cathedral','industrial','#30251e','#e39a4c','#ffd18a'],['Blackglass Dunes','desert','#392b1d','#f0bd62','#ffe3a0'],['The Hollow Reef','underwater','#102e42','#3ebce8','#9af4ff'],['Graveyard Mile','graveyard','#252535','#a59be8','#d7d0ff'],['Neon Quarantine','cyber','#171d3c','#5f8dff','#c3d1ff'],
+['Thorn Crown','forest','#1d3020','#8ac65a','#d7ef8a'],['The Boneworks','cave','#28232b','#b9a2a2','#f1d7d7'],['Stormbreak Harbor','storm','#172d40','#4ca5d9','#b8e6ff'],['Magma Tunnels','volcanic','#3b1717','#ff583d','#ffb06d'],['Crystal Catacombs','crystal','#211d40','#ad7dff','#e1c7ff'],['Rotten Carnival','carnival','#351c2d','#ff5794','#ffc0d6'],['Titan Canopy','jungle','#173328','#55b77a','#b4e7a2'],['Drowned Palace','underwater','#102b39','#50b6b4','#a5e9dc'],['The Red Expanse','desert','#38221d','#e47a4f','#ffc08d'],['Wraith District','ghost','#20243b','#8a9bdb','#d1d9ff'],
+['Ironroot Mines','industrial','#292a28','#b0a16e','#e5d9a0'],['Moonlit Fen','swamp','#1c2930','#78b6a0','#c1e8c7'],['Shatterpeak','ice','#202e43','#7bb6e8','#e2f4ff'],['The Hive','hive','#30291a','#d5b84d','#fff0a0'],['Sunken Basilica','ruins','#1c2f3b','#5caaa5','#c2e5d8'],['Night Orchard','forest','#272238','#a27ac7','#e0b8ed'],['Ashfall City','urban','#28232a','#d77c60','#ffc5a5'],['The Maw','cave','#261b2a','#bb5c89','#f0a4cb'],['Skygrave','sky','#1c2a43','#82a9e8','#e2eaff'],['Obsidian Keep','castle','#24212b','#b58b71','#f1c9a6'],
+['Toxic Greenhouse','toxic','#18302a','#65d48b','#c3ff9d'],['Frozen Shipyard','ice','#192d42','#65c6e8','#d2f5ff'],['The Deep Trench','underwater','#101d36','#427de0','#a3d4ff'],['Carrion Fields','graveyard','#2c2528','#ba846e','#f2c5a4'],['Clockwork Vault','mechanical','#2c2a22','#d5ad62','#fff0b4'],['Eclipse Garden','fantasy','#24203a','#9d79d6','#e2c8ff'],['The Last Dam','industrial','#1e3037','#61b7bd','#b7f0e9'],['Dragon Cradle','volcanic','#3a211c','#ff784d','#ffd18d'],['Starfall Citadel','cosmic','#1b1d3c','#7c83ff','#d6d8ff'],['The Final Breach','cosmic','#25172c','#ff557c','#ffc0d4']
+].map((v,i)=>({id:i+1,name:v[0],background:v[1],sky:v[2],ground:v[3],glow:v[4],light:v[5]}));
+const ENEMIES=['zombie','turtle','spider','fangfish','brute','crawler','wraith','beetle','mutant'];
+const MIXES=[['zombie','spider','turtle'],['turtle','fangfish','crawler'],['spider','brute','zombie'],['fangfish','wraith','beetle'],['brute','mutant','spider'],['crawler','zombie','fangfish'],['wraith','turtle','brute'],['beetle','spider','mutant'],['mutant','crawler','zombie'],['fangfish','brute','wraith']];
 function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
-function makeLevel(number){
- const r=rng((number*2654435761)>>>0), pick=a=>a[Math.floor(r()*a.length)];
- const type=TYPES[(number-1)%TYPES.length], difficulty=Math.min(1+(number-1)*.075,8);
- const width=1900+Math.floor(r()*350), groundY=440;
- const platforms=[];
- let x=260;
- while(x<width-260){if(r()>.28)platforms.push({x,y:groundY-75-Math.floor(r()*100),w:100+Math.floor(r()*100),h:14});x+=190+Math.floor(r()*100)}
- const level={number,type,width,groundY,platforms,hero:{x:90,y:groundY-40},goal:{x:width-110,y:groundY-65,r:30},hazards:[],shards:[],objects:[],switches:[],anchors:[],description:""};
- if(type==="ORB"){level.description="Push the energy core onto the glowing plate.";level.objects=[{x:width*.48,y:groundY-32,r:25,vx:0,vy:0}];level.switches=[{x:width*.78,y:groundY-8,kind:"plate",active:false}];}
- if(type==="SHARDS"){level.description="Collect every star shard, then reach the portal.";for(let i=0;i<3+Math.floor(r()*3);i++)level.shards.push({x:350+i*(width-650)/4,y:groundY-85-Math.floor(r()*120),got:false});}
- if(type==="SWITCH"){level.description="Find the switch and activate it to unlock the exit.";level.switches=[{x:width*.55,y:groundY-10,kind:"switch",active:false}];level.objects=[{x:width*.36,y:groundY-25,r:20,vx:0,vy:0}];}
- if(type==="SWING"){level.description="Use the tether points to cross the broken ground.";level.anchors=[{x:width*.42,y:170},{x:width*.68,y:135}];level.hazards=[{x:width*.54,y:groundY-10,w:190,h:18,kind:"pit"}];}
- if(type==="DODGE"){level.description="Read the rhythm and pass the moving energy gates.";for(let i=0;i<3;i++)level.hazards.push({x:width*.38+i*width*.17,y:groundY-75,w:30,h:75,kind:"laser",phase:r()*6.28});}
- if(type==="TWIN"){level.description="Activate both floor nodes to open the portal.";level.switches=[{x:width*.4,y:groundY-8,kind:"plate",active:false},{x:width*.7,y:groundY-8,kind:"plate",active:false}];level.objects=[{x:width*.28,y:groundY-24,r:19,vx:0,vy:0},{x:width*.58,y:groundY-24,r:19,vx:0,vy:0}];}
- return level;
+function makeLevel(number){const n=Math.max(1,Math.floor(number)),r=rng((n*2654435761)>>>0),theme=THEMES[(n-1)%40],mix=MIXES[(n-1)%10],width=2800+((n-1)%5)*220+Math.floor(r()*260),groundY=420;
+ const obstacles=[],platforms=[],enemies=[],shards=[];const uniqueMix=[ENEMIES[(n-1)%9],ENEMIES[(Math.floor((n-1)/9)+2)%9],ENEMIES[(n*5+1)%9]];
+ for(let i=0;i<7+(n%4);i++){const x=350+i*(width-700)/(7+(n%4));const kind=['spikes','acid','crate','gap','electric'][Math.floor(r()*5)];obstacles.push({x,w:kind==='gap'?110+Math.floor(r()*70):35+Math.floor(r()*35),h:kind==='crate'?50:kind==='electric'?90:18,kind,phase:r()*6.28});}
+ for(let i=0;i<12;i++){const x=240+i*(width-500)/12;platforms.push({x,y:groundY-100-Math.floor(r()*130),w:100+Math.floor(r()*100),h:18});}
+ for(let i=0;i<9;i++){const type=i<3?uniqueMix[i]:ENEMIES[Math.floor(r()*ENEMIES.length)];enemies.push({id:i,type,x:470+i*(width-850)/9,y:groundY-25,hp:type==='brute'?5:type==='turtle'?4:3,speed:.6+r()*1.0,phase:r()*6.28});}
+ for(let i=0;i<8;i++)shards.push({x:300+i*(width-600)/8,y:groundY-75-Math.floor(r()*150),got:false});
+ return {number:n,width,groundY,theme,enemySet:uniqueMix,description:`${theme.name}: clear the hostile zone and reach the extraction beacon.`,platforms,obstacles,enemies,shards,hero:{x:100,y:groundY-40},goal:{x:width-100,y:groundY-60,r:32}};
 }
-const api={makeLevel,TYPES};
-if(typeof module!=="undefined"&&module.exports)module.exports=api;
-root.LevelCore=api;
-})(typeof window!=="undefined"?window:globalThis);
+const api={makeLevel,THEMES,ENEMIES};if(typeof module!=='undefined'&&module.exports)module.exports=api;root.LevelCore=api;
+})(typeof window!=='undefined'?window:globalThis);
